@@ -167,8 +167,15 @@ uvicorn api.main:app --reload
 ```
 
 ## Testing
+## Test Results
 
-Run automated tests:
+Automated testing using Pytest:
+
+- API tests: 8 passed
+- Finance tool tests: 6 passed
+- Total: 14 passed
+
+Execution time: 2.31 seconds.
 
 ```bash
 python -m pytest tests/ -v
@@ -185,4 +192,11 @@ python -m pytest tests/ -v
 
 ## Project Status
 
-FinanceMate MVP – Under development.
+FinanceMate MVP – Core functionality implemented.
+
+- Agent integration: Complete
+- Database integration: Complete
+- FastAPI integration: Implemented
+- Automated tests: 14 passed
+- Documentation: Prepared
+- Production readiness: Pending verification

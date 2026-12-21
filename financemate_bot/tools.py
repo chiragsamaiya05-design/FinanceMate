@@ -1,25 +1,15 @@
 from datetime import date
-
 from collections import defaultdict
+from typing import Optional
 
-from .connections import get_connection,initilization_database
+from .connections import get_connection, initialize_database
+
 
 def add_expense(
-        amount : float,
-        category : str,
-        description : str
+    amount: float,
+    category: str,
+    description: str = ""
 ) -> dict:
-    """
-    Add a new expense to the SQLite database.
-
-    Args:
-        amount: Expense amount in INR.
-        category: Expense category.
-        description: Description of the expense.
-
-    Returns:
-        Dictionary containing operation status and expense details.
-    """
 
     if amount <= 0:
         return {
@@ -33,13 +23,16 @@ def add_expense(
             "message": "Category cannot be empty."
         }
 
-    initilization_database()
+    initialize_database()
 
     connection = None
 
-    try :
+    try:
         connection = get_connection()
+
         expense_date = date.today().isoformat()
+
+        description = description or ""
 
         cursor = connection.execute(
             """
@@ -57,63 +50,50 @@ def add_expense(
 
         connection.commit()
 
-        expense_id = cursor.lastrowid
-
-        return{
+        return {
             "status": "success",
             "message": "Expense added successfully.",
-            "expense_id": expense_id,
+            "expense_id": cursor.lastrowid,
             "amount": amount,
             "category": category.strip(),
             "description": description.strip(),
             "expense_date": expense_date
         }
+
     except Exception as e:
+
         if connection:
             connection.rollback()
 
         return {
             "status": "error",
-            "message": f"Failed to add expense: {str(e)}"
-
+            "message": str(e)
         }
+
     finally:
+
         if connection:
             connection.close()
-
-
-from typing import Optional
 
 
 def get_expenses(
     category: Optional[str] = None,
     limit: int = 10
 ) -> dict:
-    """
-    Retrieve expenses from the database.
 
-    Args:
-        category: Optional expense category filter.
-        limit: Maximum number of records to retrieve.
-
-    Returns:
-        Dictionary containing expense records.
-    """
-
-    # 1. Validate limit
     if limit <= 0:
         return {
             "status": "error",
             "message": "Limit must be greater than zero."
         }
 
+    initialize_database()
+
     connection = None
 
     try:
-        
         connection = get_connection()
 
-        
         if category and category.strip():
 
             cursor = connection.execute(
@@ -137,13 +117,10 @@ def get_expenses(
                 (limit,)
             )
 
-        
-        rows = cursor.fetchall()
+        expenses = [
+            dict(row) for row in cursor.fetchall()
+        ]
 
-        
-        expenses = [dict(row) for row in rows]
-
-        
         return {
             "status": "success",
             "total_records": len(expenses),
@@ -154,7 +131,7 @@ def get_expenses(
 
         return {
             "status": "error",
-            "message": f"Failed to retrieve expenses: {str(e)}"
+            "message": str(e)
         }
 
     finally:
@@ -162,20 +139,16 @@ def get_expenses(
         if connection:
             connection.close()
 
-def analyze_expenses(
-    start_date: str = None,
-    end_date: str = None
-) -> dict:
-    """
-    Analyze expenses within an optional date range.
 
-    Date format: YYYY-MM-DD
-    """
+def analyze_expenses(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None
+) -> dict:
 
     connection = None
 
     try:
-        # Validate date inputs
+
         if start_date:
             date.fromisoformat(start_date)
 
@@ -187,6 +160,8 @@ def analyze_expenses(
                 "status": "error",
                 "message": "Start date cannot be after end date."
             }
+
+        initialize_database()
 
         connection = get_connection()
 
@@ -207,12 +182,13 @@ def analyze_expenses(
             params.append(end_date)
 
         cursor = connection.execute(query, params)
+
         expenses = cursor.fetchall()
 
         if not expenses:
             return {
                 "status": "success",
-                "message": "No expenses found for this period.",
+                "message": "No expenses found.",
                 "total_spending": 0,
                 "total_expenses": 0,
                 "average_expense": 0,
@@ -238,8 +214,6 @@ def analyze_expenses(
 
         return {
             "status": "success",
-            "start_date": start_date,
-            "end_date": end_date,
             "total_spending": round(total_spending, 2),
             "total_expenses": total_expenses,
             "average_expense": round(
@@ -258,12 +232,10 @@ def analyze_expenses(
     except Exception as e:
         return {
             "status": "error",
-            "message": f"Analytics failed: {str(e)}"
+            "message": str(e)
         }
 
     finally:
+
         if connection:
             connection.close()
-
-    
-    
